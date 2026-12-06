@@ -8,6 +8,7 @@ use App\Http\Middleware\EnsureProductIsVisible;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\MemberController;
+use App\Http\Controllers\SitemapController;
 use App\CustomFacades\CustomClass;
 
 /*
@@ -22,6 +23,7 @@ use App\CustomFacades\CustomClass;
 */
 
 Route::get('/', [ShopController::class, 'showHomePage']);
+Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap');
 
 #auth
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login.show');

@@ -10,6 +10,7 @@
         <meta name="theme-color" content="#ee782e">
         <!-- <meta name="google-site-verification" content="jVJPFMw8D5dbN-Q8cPCgMJZTJPBVcy1JQ-58dyZX-Wc"> -->
         <meta name="description" content="{{ $description ?? '' }}">
+        <link rel="canonical" href="{{ $canonical ?? url()->current() }}">
         <!-- CSRF Token -->
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
