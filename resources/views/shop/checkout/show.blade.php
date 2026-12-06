@@ -304,34 +304,58 @@
             $('#paymentMethod').val('{{ $deliveryDetailed['paymentMethod'] }}');
         }
         let getInviteCodeDiscount = function (inviteCode){
+            if (!inviteCode || inviteCode.trim() === '') {
+                Swal.fire({
+                    position: 'center',
+                    icon: 'warning',
+                    title: '請輸入邀請碼',
+                    showConfirmButton: false,
+                    timer: 1500
+                });
+                return;
+            }
+            let skuIds = $('input[name="skuIds[]"]').map(function(){ return $(this).val(); }).get();
+            let quantities = $('input[name="quantities[]"]').map(function(){ return $(this).val(); }).get();
             $.ajax({
                 headers: {
                     'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
                 },
                 type: "get",
-                url: '/ajax/getInviteCodeDiscount/'+inviteCode,
-                success: function (discount) {
-                    if(discount === 'false') {
+                url: '/ajax/getInviteCodeDiscount/' + encodeURIComponent(inviteCode.trim()),
+                data: {
+                    skuIds: skuIds,
+                    quantities: quantities,
+                    subtotal: $('#subtotal').val()
+                },
+                success: function (res) {
+                    if (!res || res.valid !== true) {
                         Swal.fire({
                             position: 'center',
                             icon: 'warning',
-                            title: '沒有此邀請碼',
+                            title: (res && res.message) ? res.message : '沒有此邀請碼',
                             showConfirmButton: false,
-                            timer: 1500
-                        })
+                            timer: 2000
+                        });
                     } else {
+                        let discountAmount = parseInt(res.discount_amount) || 0;
                         $('#inviteCodeInput').prop('readonly', true);
-                        $('#inviteCode').val(inviteCode);
-                        $('#inviteCodeDiscount').val(parseInt(discount));
-                        $('#inviteCodeDiscountDisplay').text(number_format(discount));
+                        $('#inviteCode').val(inviteCode.trim());
+                        $('#inviteCodeDiscount').val(discountAmount);
+                        $('#inviteCodeDiscountDisplay').text(number_format(discountAmount));
                         $('#inviteCodeDiscountTr').prop('hidden', false);
+
+                        let successTitle = '邀請碼使用成功';
+                        if (res.type === 'percentage' && res.rate) {
+                            let zhe = parseFloat((res.rate * 10).toFixed(2));
+                            successTitle = '邀請碼使用成功（享 ' + zhe + ' 折優惠）';
+                        }
                         Swal.fire({
                             position: 'center',
                             icon: 'success',
-                            title: '邀請碼使用成功',
+                            title: successTitle,
                             showConfirmButton: false,
                             timer: 1500
-                        })
+                        });
                     }
                     flashTotal();
                 }
@@ -506,6 +530,15 @@
                         } else {
                             window.location.replace(redirectUrl);
                         }
+                    },
+                    error: function (xhr) {
+                        let msg = (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : '結帳失敗，請檢查優惠設定或重試';
+                        Swal.fire({
+                            position: 'center',
+                            icon: 'error',
+                            title: msg,
+                            showConfirmButton: true
+                        });
                     }
                 });
             });

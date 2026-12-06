@@ -20,10 +20,11 @@
         <tr>
             <th>持有人名稱</th>
             <th>邀請碼</th>
-            <th>折扣價格</th>
+            <th>折扣內容</th>
+            <th>優惠商品限制</th>
             <th>使用次數</th>
             <th>邀請碼訂單總計</th>
-            <th></th>
+            <th>動作</th>
         </tr>
         </thead>
         <tbody>
@@ -31,9 +32,11 @@
             <tr>
                 <td>{{ $inviteCode->holder_name }}</td>
                 <td>{{ $inviteCode->code }}</td>
-                <td>NT${{ number_format($inviteCode->discount) }}</td>
+                <td>{{ $inviteCode->display_discount }}</td>
+                <td>{{ $inviteCode->exclude_discounted_products ? '排除優惠商品' : '無限制' }}</td>
                 <td>{{ $inviteCode->usage_count }}</td>
                 <td>NT${{ number_format($inviteCode->order_total) }}</td>
+                <td><a href="{{ route('admin.invite_codes.edit', $inviteCode) }}" class="uk-button custom-button-1">修改</a></td>
             </tr>
         @endforeach
         </tbody>

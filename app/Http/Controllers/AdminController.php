@@ -347,8 +347,32 @@ class AdminController extends Controller
 
     public function storeInviteCode(Request $request)
     {
-        $inviteCode = $this->inviteCodeService->storeinviteCode($request);
-        return redirect()->route('admin.invite_codes.index', $inviteCode)->with('Success', '建立成功');
+        $request->validate([
+            'holder_name' => 'required|string|max:255',
+            'code' => 'required|string|max:255|unique:invite_codes,code',
+            'discount' => 'required|numeric|gt:0',
+        ]);
+
+        $inviteCode = $this->inviteCodeService->storeInviteCode($request);
+        return redirect()->route('admin.invite_codes.index')->with('Success', '建立成功');
+    }
+
+    public function editInviteCode($inviteCodeId)
+    {
+        $inviteCode = $this->inviteCodeService->getInviteCode($inviteCodeId);
+        return CustomClass::viewWithTitle(view('admin.invite_codes.edit')->with('inviteCode', $inviteCode), '編輯邀請碼');
+    }
+
+    public function updateInviteCode(Request $request, $inviteCodeId)
+    {
+        $request->validate([
+            'holder_name' => 'required|string|max:255',
+            'code' => 'required|string|max:255|unique:invite_codes,code,' . $inviteCodeId,
+            'discount' => 'required|numeric|gt:0',
+        ]);
+
+        $this->inviteCodeService->updateInviteCode($request, $inviteCodeId);
+        return redirect()->route('admin.invite_codes.index')->with('Success', '修改成功');
     }
 
     public function indexInviteCodes()

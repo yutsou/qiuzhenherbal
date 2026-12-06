@@ -99,6 +99,8 @@ Route::prefix('admin/dashboard')->middleware(EnsureIsAdmin::class)->group(functi
 
     Route::get('/invite-codes/create', [AdminController::class, 'createInviteCode'])->name('admin.invite_codes.create');
     Route::post('/invite-codes', [AdminController::class, 'storeInviteCode'])->name('admin.invite_codes.store');
+    Route::get('/invite-codes/{inviteCodeId}', [AdminController::class, 'editInviteCode'])->name('admin.invite_codes.edit');
+    Route::post('/invite-codes/{inviteCodeId}', [AdminController::class, 'updateInviteCode'])->name('admin.invite_codes.update');
     Route::get('/invite-codes', [AdminController::class, 'indexInviteCodes'])->name('admin.invite_codes.index');
 
     Route::get('/users', [AdminController::class, 'indexUsers'])->name('admin.users.index');

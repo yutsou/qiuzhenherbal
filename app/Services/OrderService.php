@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Jobs\SendEmail;
 use App\Models\Coupon;
+use App\Models\InviteCode;
 use App\Models\OrderItem;
 use App\Models\User;
 use App\Presenters\ShopPresenter;
@@ -35,10 +36,27 @@ class OrderService extends OrderRepository
             'remark' => $request->remark,
         ];
 
+        if ($request->inviteCode !== null && $request->inviteCode !== '') {
+            $inviteCodeModel = InviteCode::where('code', $request->inviteCode)->first();
+            if ($inviteCodeModel === null) {
+                abort(400, '無效的邀請碼');
+            }
+
+            $skuIds = (array) ($request->skuIds ?? []);
+            $quantities = (array) ($request->quantities ?? []);
+            if ($inviteCodeModel->exclude_discounted_products && !empty($skuIds) && app(ProductService::class)->hasDiscountedItems($skuIds, $quantities)) {
+                abort(400, '購物車內含優惠商品，無法使用此邀請碼');
+            }
+
+            $input['invite_code'] = $inviteCodeModel->code;
+            $input['invite_discount'] = app(InviteCodeService::class)->calculateDiscountAmount($inviteCodeModel, $request->subtotal);
+        } else {
+            $input['invite_code'] = null;
+            $input['invite_discount'] = null;
+        }
+
         if (Auth::check()){
             $input['user_id'] = Auth::user()->id;
-
-            Auth::user()->carts()->delete();
 
             if($request->coupon !== null) {
                 $coupon = Coupon::find($request->coupon);
@@ -71,6 +89,8 @@ class OrderService extends OrderRepository
                 $input['coupon_discount'] = null;
                 $input['coupon_name'] = null;
             }
+
+            Auth::user()->carts()->delete();
         } else {
             setcookie("skuIds", "", time() - 3600);
             setcookie("quantities", "", time() - 3600);
@@ -80,6 +100,13 @@ class OrderService extends OrderRepository
             $input['coupon_discount'] = null;
             $input['coupon_name'] = null;
         }
+
+        $calculatedTotal = floatval($request->subtotal)
+            + floatval($request->deliveryFee)
+            - floatval($input['invite_discount'] ?? 0)
+            - floatval($input['coupon_discount'] ?? 0)
+            - floatval($input['point_discount'] ?? 0);
+        $input['total'] = max(0, $calculatedTotal);
 
         if($request->paymentMethod === "creditCard") {
             $input['merchant_trade_no'] = 'QH' . time();

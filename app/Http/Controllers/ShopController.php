@@ -247,9 +247,51 @@ class ShopController extends Controller
         return $discountPrice;
     }
 
-    public function ajaxGetInviteCodeDiscount($inviteCode)
+    public function ajaxGetInviteCodeDiscount(Request $request, $inviteCode)
     {
-        return $this->inviteCodeService->getDiscount($inviteCode);
+        $inviteCodeModel = $this->inviteCodeService->getInviteCodeByCode($inviteCode);
+        if ($inviteCodeModel === null) {
+            return response()->json([
+                'valid' => false,
+                'reason' => 'not_found',
+                'message' => '沒有此邀請碼',
+            ]);
+        }
+
+        $skuIds = [];
+        $quantities = [];
+        if ($request->has('skuIds')) {
+            $skuIds = (array) $request->input('skuIds', []);
+            $quantities = (array) $request->input('quantities', []);
+        } elseif (Auth::check()) {
+            $carts = Auth::user()->carts;
+            $skuIds = $carts->pluck('sku_id')->toArray();
+            $quantities = $carts->pluck('quantity')->toArray();
+        } elseif (isset($_COOKIE['skuIds']) && $_COOKIE['skuIds'] !== '') {
+            $skuIds = explode(',', $_COOKIE['skuIds']);
+            $quantities = explode(',', $_COOKIE['quantities'] ?? '');
+        }
+
+        if ($inviteCodeModel->exclude_discounted_products && !empty($skuIds) && $this->productService->hasDiscountedItems($skuIds, $quantities)) {
+            return response()->json([
+                'valid' => false,
+                'reason' => 'has_discounted_product',
+                'message' => '購物車內含優惠商品，無法使用此邀請碼',
+            ]);
+        }
+
+        $subtotal = !empty($skuIds)
+            ? $this->productService->calculateSubtotal($skuIds, $quantities)
+            : floatval($request->input('subtotal', 0));
+
+        $discountAmount = $this->inviteCodeService->calculateDiscountAmount($inviteCodeModel, $subtotal);
+
+        return response()->json([
+            'valid' => true,
+            'type' => $inviteCodeModel->isPercentageDiscount() ? 'percentage' : 'fixed',
+            'rate' => $inviteCodeModel->isPercentageDiscount() ? floatval($inviteCodeModel->discount) : null,
+            'discount_amount' => $discountAmount,
+        ]);
     }
 
     public function checkout(Request $request)

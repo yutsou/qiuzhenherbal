@@ -17,10 +17,44 @@ class InviteCodeService extends InviteCodeRepository
         }
     }
 
+    /**
+     * 計算邀請碼實際折抵金額（小數為百分比折數；>= 1 為固定金額），採四捨五入
+     */
+    public function calculateDiscountAmount(InviteCode $inviteCode, $subtotal): int
+    {
+        if ($inviteCode->isPercentageDiscount()) {
+            $discountRate = round(1 - floatval($inviteCode->discount), 4);
+            return intval(round(max(0, floatval($subtotal)) * $discountRate));
+        }
+
+        return intval(round(floatval($inviteCode->discount)));
+    }
+
     public function storeInviteCode($request)
     {
-        $input = $request->all();
+        $input = [
+            'holder_name' => $request->holder_name,
+            'code' => $request->code,
+            'discount' => $request->discount,
+            'exclude_discounted_products' => filter_var($request->input('exclude_discounted_products', false), FILTER_VALIDATE_BOOLEAN),
+        ];
         return InviteCodeRepository::create($input);
+    }
+
+    public function getInviteCode($id)
+    {
+        return InviteCodeRepository::find($id);
+    }
+
+    public function updateInviteCode($request, $id)
+    {
+        $input = [
+            'holder_name' => $request->holder_name,
+            'code' => $request->code,
+            'discount' => $request->discount,
+            'exclude_discounted_products' => filter_var($request->input('exclude_discounted_products', false), FILTER_VALIDATE_BOOLEAN),
+        ];
+        return InviteCodeRepository::update($input, $id);
     }
 
     public function getAllInviteCodes()

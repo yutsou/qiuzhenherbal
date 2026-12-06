@@ -491,4 +491,41 @@ class ProductService extends ProductRepository
         }
 
     }
+
+    /**
+     * 檢查購物車商品中是否包含任何已享有商品優惠折扣的商品
+     */
+    public function hasDiscountedItems(array $skuIds, array $quantities): bool
+    {
+        foreach ($skuIds as $i => $skuId) {
+            $sku = $this->getSKu($skuId);
+            $quantity = intval($quantities[$i] ?? 1);
+            if ($sku !== null) {
+                $discountPrice = $this->getSkuDiscountPrice($sku, $quantity);
+                if (floatval($discountPrice) < floatval($sku->regular_price)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * 根據 SKU IDs 與數量計算商品小計（套用商品折扣後、不含運費）
+     */
+    public function calculateSubtotal(array $skuIds, array $quantities): int
+    {
+        $subtotal = 0;
+        foreach ($skuIds as $i => $skuId) {
+            $sku = $this->getSKu($skuId);
+            $quantity = intval($quantities[$i] ?? 1);
+            if ($sku !== null) {
+                $discountPrice = $this->getSkuDiscountPrice($sku, $quantity);
+                $subtotal += $quantity * intval($discountPrice);
+            }
+        }
+
+        return $subtotal;
+    }
 }
