@@ -42,7 +42,7 @@
                 <label>
                     <input type="hidden" name="exclude_discounted_products" value="0">
                     <input type="checkbox" class="uk-checkbox" name="exclude_discounted_products" value="1" {{ old('exclude_discounted_products', $inviteCode->exclude_discounted_products) ? 'checked' : '' }}>
-                    商品有優惠折扣時不可使用（購物車含優惠商品即整筆不可套用）
+                    不與優惠商品同用（如勾選，購物車含有優惠商品無法套用此優惠碼）
                 </label>
             </div>
             <div class="uk-margin">
