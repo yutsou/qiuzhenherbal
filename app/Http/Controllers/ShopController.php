@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 
 class ShopController extends Controller
 {
@@ -103,33 +104,37 @@ class ShopController extends Controller
         return CustomClass::viewWithTitle(view('shop.delivery_fee.calculate')->with('cartSubtotal', $results[1]), '運費計算');
     }
 
-    public function ajaxValidDeliveryDetailed(Request $request)
+    private function validateDeliveryDetailed(Request $request)
     {
-        $input = $request->all();
+        $allowedPaymentMethods = $request->logisticsType === 'CVS'
+            ? ['CVSPay', 'creditCard', 'linePay']
+            : ['COD', 'creditCard', 'linePay'];
 
         $rules = [
-            'logisticsType'=>'required',
-            'paymentMethod'=>'required',
-            'receiverName'=>'required|min:2|max:10',
-            'receiverCellPhone'=>'required|numeric|regex:/(09)[0-9]{8}/',
-            'receiverEmail'=>'required'
+            'logisticsType' => ['required', Rule::in(['CVS', 'home-delivery'])],
+            'paymentMethod' => ['required', Rule::in($allowedPaymentMethods)],
+            'receiverName' => 'required|min:2|max:10',
+            'receiverCellPhone' => 'required|numeric|regex:/(09)[0-9]{8}/',
+            'receiverEmail' => 'required',
         ];
 
         $messages = [
-            'logisticsType.required'=>'請選擇運送方式',
-            'paymentMethod.required'=>'請選擇付款方式',
-            'receiverName.required'=>'請填寫收件人姓名',
-            'receiverName.min'=>'收件人姓名需要大於 :min 個字元',
-            'receiverName.max'=>'收件人姓名需要小於 :max 個字元',
-            'receiverCellPhone.required'=>'請填寫收件人行動電話',
-            'receiverCellPhone.regex'=>'手機格式錯誤',
-            'receiverEmail.required'=>'請填寫收件人電子郵件'
+            'logisticsType.required' => '請選擇運送方式',
+            'logisticsType.in' => '請選擇有效的運送方式',
+            'paymentMethod.required' => '請選擇付款方式',
+            'paymentMethod.in' => '請選擇有效的付款方式',
+            'receiverName.required' => '請填寫收件人姓名',
+            'receiverName.min' => '收件人姓名需要大於 :min 個字元',
+            'receiverName.max' => '收件人姓名需要小於 :max 個字元',
+            'receiverCellPhone.required' => '請填寫收件人行動電話',
+            'receiverCellPhone.regex' => '手機格式錯誤',
+            'receiverEmail.required' => '請填寫收件人電子郵件',
         ];
 
-        if($request->logisticsType == 'CVS') {
+        if ($request->logisticsType == 'CVS') {
             $rules['logisticsSubType'] = 'required';
             $messages['logisticsSubType.required'] = '請選擇超商';
-        } elseif($request->logisticsType == 'home-delivery') {
+        } elseif ($request->logisticsType == 'home-delivery') {
             $rules['county'] = 'required';
             $rules['district'] = 'required';
             $rules['zipcode'] = 'required';
@@ -140,17 +145,27 @@ class ShopController extends Controller
             $messages['address.required'] = '請填寫地址';
         }
 
-        $validator = Validator::make($input, $rules, $messages);
+        return Validator::make($request->all(), $rules, $messages);
+    }
+
+    public function ajaxValidDeliveryDetailed(Request $request)
+    {
+        $validator = $this->validateDeliveryDetailed($request);
 
         if ($validator->fails()) {
-            return response()->json(['error'=>$validator->errors()->all()]);
+            return response()->json(['error' => $validator->errors()->all()]);
         } else {
-            return response()->json(['success'=>'success']);
+            return response()->json(['success' => 'success']);
         }
     }
 
     public function submitDeliveryDetailed(Request $request)
     {
+        $validator = $this->validateDeliveryDetailed($request);
+        if ($validator->fails()) {
+            return redirect()->back()->withErrors($validator)->withInput();
+        }
+
         if ($request->logisticsType === 'CVS') {
             $tmp_merchant_trade_no = 'MQH' . time();
             Cache::put($tmp_merchant_trade_no, $request->all(), now()->addDay());

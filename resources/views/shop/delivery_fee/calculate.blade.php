@@ -179,13 +179,15 @@
             if(logisticsType === 'home-delivery') {
                 $('#CODDisplay').prop('hidden', false);
                 $('#addressField').prop('hidden', false);
-                $('#shipmentMethodSubField').prop('hidden', true)
+                $('#shipmentMethodSubField').prop('hidden', true);
                 $('#CVSPayDisplay').prop('hidden', true);
+                $('#CVPay').prop('checked', false);
             } else {
-                $('#shipmentMethodSubField').prop('hidden', false)
+                $('#shipmentMethodSubField').prop('hidden', false);
                 $('#CVSPayDisplay').prop('hidden', false);
                 $('#CODDisplay').prop('hidden', true);
                 $('#addressField').prop('hidden', true);
+                $('#COD').prop('checked', false);
             }
 
             if(cartSubtotal > 5000)
