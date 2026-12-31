@@ -224,6 +224,9 @@
                 </div>
             </div>
         </div>
+        <div class="uk-margin uk-text-right" style="color: #ee782e; font-size: 0.95em;">
+            <span uk-icon="icon: info; ratio: 0.9"></span> 假日及國定假日暫停出貨
+        </div>
         <div class="uk-margin uk-align-right">
             <a class="uk-button uk-button-large custom-button-1" id="checkout">結帳</a>
         </div>
